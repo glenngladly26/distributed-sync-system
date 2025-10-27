@@ -25,5 +25,5 @@ def parse_peer_config(peer_string: str) -> dict:
         
     for p in peer_string.split(','):
         p_id, p_port = p.split(':')
-        node_urls[p_id] = f"http://localhost:{p_port}"
+        node_urls[p_id] = f"http://{p_id}:{p_port}" 
     return node_urls

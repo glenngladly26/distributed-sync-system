@@ -1,0 +1,186 @@
+networks:
+  dist_net:
+    driver: bridge
+
+services:
+  # =======================================
+  # SERVICE DEPENDENSI (REDIS)
+  # =======================================
+  redis:
+    image: "redis:alpine"
+    container_name: redis
+    networks:
+      - dist_net
+    ports:
+      - "6379:6379"
+
+  # =======================================
+  # CLUSTER RAFT LOCK MANAGER (3 Node)
+  # =======================================
+  raft-node-1:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile.node
+    container_name: node1
+    command: python src/main_raft.py
+    networks:
+      - dist_net
+    ports:
+      - "8081:8081"
+    environment:
+      - NODE_ID=node1
+      - PORT=8081
+    env_file:
+      - ../.env
+    depends_on:
+      - redis
+
+  raft-node-2:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile.node
+    container_name: node2
+    command: python src/main_raft.py
+    networks:
+      - dist_net
+    ports:
+      - "8082:8082"
+    environment:
+      - NODE_ID=node2
+      - PORT=8082
+    env_file:
+      - ../.env
+    depends_on:
+      - redis
+
+  raft-node-3:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile.node
+    container_name: node3
+    command: python src/main_raft.py
+    networks:
+      - dist_net
+    ports:
+      - "8083:8083"
+    environment:
+      - NODE_ID=node3
+      - PORT=8083
+    env_file:
+      - ../.env
+    depends_on:
+      - redis
+
+  # =======================================
+  # CLUSTER DISTRIBUTED QUEUE (3 Node)
+  # =======================================
+  queue-node-1:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile.node
+    container_name: qnode1
+    command: python src/main_queue.py
+    networks:
+      - dist_net
+    ports:
+      - "9001:9001"
+    environment:
+      - NODE_ID=qnode1
+      - PORT=9001
+    env_file:
+      - ../.env
+    depends_on:
+      - redis
+
+  queue-node-2:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile.node
+    container_name: qnode2
+    command: python src/main_queue.py
+    networks:
+      - dist_net
+    ports:
+      - "9002:9002"
+    environment:
+      - NODE_ID=qnode2
+      - PORT=9002
+    env_file:
+      - ../.env
+    depends_on:
+      - redis
+
+  queue-node-3:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile.node
+    container_name: qnode3
+    command: python src/main_queue.py
+    networks:
+      - dist_net
+    ports:
+      - "9003:9003"
+    environment:
+      - NODE_ID=qnode3
+      - PORT=9003
+    env_file:
+      - ../.env
+    depends_on:
+      - redis
+
+  # =======================================
+  # CLUSTER CACHE COHERENCE (3 Node)
+  # =======================================
+  cache-node-1:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile.node
+    container_name: cnode1
+    command: python src/main_cache.py
+    networks:
+      - dist_net
+    ports:
+      - "7001:7001"
+    environment:
+      - NODE_ID=cnode1
+      - PORT=7001
+    env_file:
+      - ../.env
+    depends_on:
+      - redis
+
+  cache-node-2:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile.node
+    container_name: cnode2
+    command: python src/main_cache.py
+    networks:
+      - dist_net
+    ports:
+      - "7002:7002"
+    environment:
+      - NODE_ID=cnode2
+      - PORT=7002
+    env_file:
+      - ../.env
+    depends_on:
+      - redis
+
+  cache-node-3:
+    build:
+      context: ..
+      dockerfile: ./docker/Dockerfile.node
+    container_name: cnode3
+    command: python src/main_cache.py
+    networks:
+      - dist_net
+    ports:
+      - "7003:7003"
+    environment:
+      - NODE_ID=cnode3
+      - PORT=7003
+    env_file:
+      - ../.env
+    depends_on:
+      - redis

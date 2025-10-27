@@ -6,6 +6,7 @@ import logging
 import redis.asyncio as redis
 from fastapi import FastAPI, Response, status, Request
 from pydantic import BaseModel
+from contextlib import asynccontextmanager
 
 # Import
 from nodes.cache_node import CacheNode
@@ -30,13 +31,19 @@ all_peers_map = parse_peer_config(settings.CACHE_PEERS)
 peers = {pid: url for pid, url in all_peers_map.items() if pid != NODE_ID}
 REDIS_URL = settings.REDIS_URL
 
-# --- Inisialisasi FastAPI App, Redis Pool, dan Cache Node ---
-app = FastAPI(title=f"Distributed Cache Node - {NODE_ID}")
+# --- Inisialisasi Redis Pool dan Node ---
 redis_pool = redis.ConnectionPool.from_url(REDIS_URL, max_connections=20)
+node = CacheNode(NODE_ID, peers, redis_pool, max_size=10)
 
-# Global Node (singleton)
-node = CacheNode(NODE_ID, peers, redis_pool, max_size=10) # Cache size kecil (10) untuk tes LRU
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Tidak ada yang perlu dijalankan saat startup atau shutdown khusus untuk cache node
+    yield
+    # (Anda bisa menambahkan logika shutdown di sini jika perlu)
+    logging.info(f"Mematikan {NODE_ID}...")
 
+# --- Inisialisasi FastAPI App ---
+app = FastAPI(title=f"Distributed Cache Node - {NODE_ID}", lifespan=lifespan)
 
 # --- Model Data ---
 class WriteRequest(BaseModel):
@@ -68,17 +75,13 @@ async def http_write(key: str, payload: WriteRequest):
 async def http_bus_signal(payload: BusSignalRequest):
     """(Internal) Endpoint untuk 'snooping' antar node."""
     logging.debug(f"[{NODE_ID}] Menerima Bus Signal: {payload.action} {payload.key}")
-    # Panggil handler internal
     return await node.handle_bus_signal(payload.action, payload.key)
-
 
 # --- Menjalankan Server ---
 if __name__ == "__main__":
-    logging.info(f"Menjalankan Cache Node {NODE_ID} di http://localhost:{PORT}")
-    
     uvicorn.run(
         "main_cache:app",
-        host="localhost",
+        host="0.0.0.0",
         port=PORT,
         reload=False
     )
