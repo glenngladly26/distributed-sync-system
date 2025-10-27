@@ -5,3 +5,6 @@ pydantic-settings
 redis[hiredis]
 uhashring
 locust
+pytest
+pytest-asyncio
+pytest-mock
