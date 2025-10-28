@@ -15,7 +15,7 @@ class MesiState(str, Enum):
 class CacheNode:
     def __init__(self, node_id: str, peers: dict, redis_pool: redis.ConnectionPool, max_size=100):
         self.node_id = node_id
-        self.peers = peers # Dict { 'cnode2': 'http://...' }
+        self.peers = peers
         self.client = P2PClient()
         self.redis = redis.Redis(connection_pool=redis_pool)
         
@@ -28,12 +28,10 @@ class CacheNode:
     async def _evict_if_needed(self):
         """Eviksi item LRU jika cache penuh."""
         if len(self.cache) >= self.max_size:
-            # popitem(last=False) -> First In (Least Recently Used)
             evicted_key, evicted_value = self.cache.popitem(last=False)
             evicted_state = self.cache_states.pop(evicted_key)
             logging.warning(f"[{self.node_id}] Cache penuh. Eviksi LRU: {evicted_key}")
             
-            # PENTING: Write-Back jika data 'Modified'
             if evicted_state == MesiState.MODIFIED:
                 logging.info(f"[{self.node_id}] Write-Back {evicted_key} ke Redis sebelum eviksi.")
                 await self.redis.set(evicted_key, evicted_value)

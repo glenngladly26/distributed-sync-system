@@ -10,14 +10,8 @@ class LockState(Enum):
 class LockManager:
     def __init__(self, node_id):
         self.node_id = node_id
-        # State utama dari semua lock
-        # self.locks['res_A'] = {'state': LockState.EXCLUSIVE, 'owners': {'client_1'}}
         self.locks = {}
-        # Antrian permintaan yang menunggu
-        # self.wait_queue['res_A'] = deque([('client_2', 'shared'), ...])
         self.wait_queue = {}
-        # Untuk deteksi deadlock
-        # self.client_waits_for['client_2'] = 'res_A'
         self.client_waits_for = {}
 
     def apply(self, command):
